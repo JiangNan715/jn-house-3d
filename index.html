@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>云栖小筑 · 三层自建房 3D 漫游</title>
+<link rel="stylesheet" href="./styles.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<header class="brand">
+  <div class="brand-mark">栖</div>
+  <div class="brand-text">
+    <h1>云栖小筑</h1>
+    <p>三层自建房 · 交互式空间漫游</p>
+  </div>
+</header>
+
+<aside class="panel" id="panel">
+  <button class="panel-collapse" id="panelCollapse" title="收起面板">‹</button>
+
+  <section class="group">
+    <h2>视图</h2>
+    <div class="segmented" id="modeSwitch">
+      <button class="active" data-mode="orbit">鸟瞰</button>
+      <button data-mode="walk">漫游</button>
+    </div>
+  </section>
+
+  <section class="group">
+    <h2>楼层</h2>
+    <div class="floor-list" id="floorList">
+      <button data-floor="all" class="active"><span>总览</span><em>三层全貌</em></button>
+      <button data-floor="0"><span>1F</span><em>客餐厅 · 长辈房</em></button>
+      <button data-floor="1"><span>2F</span><em>主卧套房 · 次卧</em></button>
+      <button data-floor="2"><span>3F</span><em>家庭厅 · 书房 · 客房</em></button>
+      <button data-floor="3"><span>RF</span><em>屋顶花园</em></button>
+    </div>
+  </section>
+
+  <section class="group">
+    <h2>显示</h2>
+    <label class="switch"><input type="checkbox" id="toggleRoof" checked /><span></span>屋顶</label>
+    <label class="switch"><input type="checkbox" id="toggleFurniture" checked /><span></span>家具</label>
+    <label class="switch"><input type="checkbox" id="toggleLabels" checked /><span></span>房间标签</label>
+    <label class="switch"><input type="checkbox" id="toggleShadow" checked /><span></span>实时阴影</label>
+  </section>
+
+  <section class="group">
+    <h2>光照</h2>
+    <div class="segmented" id="timeSwitch">
+      <button class="active" data-time="day">日间</button>
+      <button data-time="dusk">黄昏</button>
+    </div>
+  </section>
+
+  <section class="group">
+    <button class="reset-btn" id="resetBtn">重置视角</button>
+    <div class="meta">
+      <div><span>占地</span><b>103.7 m²</b></div>
+      <div><span>建筑面积</span><b>约 311 m²</b></div>
+      <div><span>层高</span><b>3.15 m</b></div>
+    </div>
+  </section>
+</aside>
+
+<button class="panel-open" id="panelOpen" title="展开面板">☰</button>
+
+<div class="hint" id="hint">
+  <span class="key">拖动</span> 旋转视角
+  <span class="dot"></span>
+  <span class="key">滚轮</span> 缩放
+  <span class="dot"></span>
+  <span class="key">点击楼层</span> 查看户型
+</div>
+
+<div class="room-pill" id="roomPill"></div>
+
+<div class="loading" id="loading">
+  <div class="loader"></div>
+  <p>正在搭建房屋…</p>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
