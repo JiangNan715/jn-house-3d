@@ -119,6 +119,66 @@ function plasterTexture() {
   }, [3, 3]);
 }
 
+/* 米色石材幕墙：大块错缝 + 细缝 */
+function facadeTexture() {
+  return makeTexture(512, (ctx, s) => {
+    ctx.fillStyle = '#d9cbb2';
+    ctx.fillRect(0, 0, s, s);
+    const rows = 4, cols = 4;
+    const bh = s / rows, bw = s / cols;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * bw * 0.5;
+      for (let c = -1; c < cols + 1; c++) {
+        const x = c * bw + off;
+        const y = r * bh;
+        const v = 226 + Math.random() * 14;
+        ctx.fillStyle = `rgb(${v},${v - 6},${v - 22})`;
+        ctx.fillRect(x + 2, y + 2, bw - 4, bh - 4);
+        // 石材云纹
+        for (let k = 0; k < 9; k++) {
+          ctx.fillStyle = `rgba(160, 145, 120, ${Math.random() * 0.06})`;
+          ctx.beginPath();
+          ctx.ellipse(x + Math.random() * bw, y + Math.random() * bh, Math.random() * 20 + 5, Math.random() * 7 + 2, Math.random() * 3, 0, 7);
+          ctx.fill();
+        }
+        // 上缘高光、下缘阴影
+        ctx.fillStyle = 'rgba(255, 252, 240, 0.28)';
+        ctx.fillRect(x + 2, y + 2, bw - 4, 2);
+        ctx.fillStyle = 'rgba(120, 105, 84, 0.18)';
+        ctx.fillRect(x + 2, y + bh - 3, bw - 4, 2);
+      }
+    }
+  }, [3, 2]);
+}
+
+/* 蓝色琉璃瓦 */
+function roofTileTexture() {
+  return makeTexture(512, (ctx, s) => {
+    ctx.fillStyle = '#2b5686';
+    ctx.fillRect(0, 0, s, s);
+    const tw = 64, th = 40;
+    for (let y = 0; y < s; y += th) {
+      const off = ((y / th) % 2) * tw * 0.5;
+      for (let x = -tw; x < s + tw; x += tw) {
+        const px = x + off;
+        const g = ctx.createLinearGradient(px, 0, px + tw, 0);
+        g.addColorStop(0, '#1d436e');
+        g.addColorStop(0.18, '#4278ab');
+        g.addColorStop(0.5, '#5d93c4');
+        g.addColorStop(0.82, '#376b9c');
+        g.addColorStop(1, '#183b62');
+        ctx.fillStyle = g;
+        ctx.fillRect(px + 1, y + 1, tw - 2, th - 2);
+        // 瓦垄高光
+        ctx.fillStyle = 'rgba(190, 220, 245, 0.30)';
+        ctx.fillRect(px + tw * 0.44, y + 3, 2.4, th - 6);
+        ctx.fillStyle = 'rgba(10, 30, 55, 0.30)';
+        ctx.fillRect(px + 1, y + th - 4, tw - 2, 3);
+      }
+    }
+  }, [1, 1]);
+}
+
 /* ---------- 材质 ---------- */
 const std = (color, roughness = 0.85, metalness = 0) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -126,9 +186,15 @@ const std = (color, roughness = 0.85, metalness = 0) =>
 export const MAT = {
   wall: std('#f4f0e6', 0.92),
   wallOuter: std('#e7dfd0', 0.9),
-  exterior: new THREE.MeshStandardMaterial({ map: plasterTexture(), color: '#efe7d8', roughness: 0.95 }),
+  exterior: new THREE.MeshStandardMaterial({ map: facadeTexture(), color: '#f3e9d7', roughness: 0.92 }),
   band: std('#d8cdbb', 0.88),
   wallTrim: std('#fbf8f1', 0.75),
+  stoneTrim: std('#eadfc9', 0.78),
+  stoneBase: std('#c8b79c', 0.9),
+  baluster: std('#f1e9d8', 0.72),
+  roofTile: new THREE.MeshStandardMaterial({ map: roofTileTexture(), color: '#eef4fb', roughness: 0.34, metalness: 0.08, side: THREE.DoubleSide }),
+  roofRidge: std('#234a73', 0.42, 0.15),
+  dormerWhite: std('#f7f1e4', 0.8),
   ceiling: std('#f7f4ed', 0.95),
   slabEdge: std('#d9d1c2', 0.9),
   woodFloor: new THREE.MeshStandardMaterial({ map: woodTexture(), roughness: 0.72 }),

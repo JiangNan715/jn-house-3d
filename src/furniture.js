@@ -290,46 +290,46 @@ function kitchen(g, item, colliders, wb) {
   const stone = new THREE.MeshStandardMaterial({ color: '#ded8cc', roughness: 0.4 });
   const steel = new THREE.MeshStandardMaterial({ color: '#b9bcb6', roughness: 0.3, metalness: 0.75 });
 
-  // 东侧柜体（z -4.6 .. -0.5）
-  addBox(g, 0.6, 0.82, 4.1, cab, 4.26, 0.41, -2.55);
-  addBox(g, 0.66, 0.06, 4.18, stone, 4.26, 0.85, -2.55);
-  addBox(g, 0.58, 0.12, 4.05, c, 4.24, 0.06, -2.55);
-  addBox(g, 0.02, 0.5, 4.0, MAT.wallTrim, 4.555, 1.15, -2.55);
+  // 东侧柜体（z -4.6 .. -0.5），贴新建 13m 外墙
+  addBox(g, 0.6, 0.82, 4.1, cab, 5.96, 0.41, -2.55);
+  addBox(g, 0.66, 0.06, 4.18, stone, 5.96, 0.85, -2.55);
+  addBox(g, 0.58, 0.12, 4.05, c, 5.94, 0.06, -2.55);
+  addBox(g, 0.02, 0.5, 4.0, MAT.wallTrim, 6.255, 1.15, -2.55);
   for (let i = 0; i < 4; i++) {
     const z = -4.3 + i * 1.0;
-    addBox(g, 0.015, 0.68, 0.9, cab, 3.955, 0.45, z);
-    addBox(g, 0.02, 0.16, 0.02, MAT.brass, 3.945, 0.72, z + 0.3);
+    addBox(g, 0.015, 0.68, 0.9, cab, 5.655, 0.45, z);
+    addBox(g, 0.02, 0.16, 0.02, MAT.brass, 5.645, 0.72, z + 0.3);
   }
   // 水槽
-  addBox(g, 0.46, 0.02, 0.56, steel, 4.26, 0.875, -3.45, { cast: false });
-  addBox(g, 0.36, 0.12, 0.44, new THREE.MeshStandardMaterial({ color: '#6f726c', roughness: 0.35, metalness: 0.6 }), 4.26, 0.81, -3.45);
-  cyl(g, 0.022, 0.36, steel, 4.48, 1.0, -3.45, 8);
-  addBox(g, 0.03, 0.03, 0.28, steel, 4.4, 1.17, -3.45);
-  // 北侧柜体
-  addBox(g, 2.0, 0.82, 0.6, cab, 2.95, 0.41, -4.85);
-  addBox(g, 2.08, 0.06, 0.66, stone, 2.95, 0.85, -4.85);
-  addBox(g, 2.0, 0.12, 0.55, c, 2.95, 0.06, -4.85);
-  for (let i = 0; i < 3; i++) {
-    addBox(g, 0.6, 0.68, 0.015, cab, 2.25 + i * 0.7, 0.45, -4.55);
-    addBox(g, 0.02, 0.16, 0.02, MAT.brass, 2.5 + i * 0.7, 0.72, -4.54);
+  addBox(g, 0.46, 0.02, 0.56, steel, 5.96, 0.875, -3.45, { cast: false });
+  addBox(g, 0.36, 0.12, 0.44, new THREE.MeshStandardMaterial({ color: '#6f726c', roughness: 0.35, metalness: 0.6 }), 5.96, 0.81, -3.45);
+  cyl(g, 0.022, 0.36, steel, 6.18, 1.0, -3.45, 8);
+  addBox(g, 0.03, 0.03, 0.28, steel, 6.1, 1.17, -3.45);
+  // 北侧柜体（加宽至 3m）
+  addBox(g, 3.0, 0.82, 0.6, cab, 3.65, 0.41, -4.85);
+  addBox(g, 3.08, 0.06, 0.66, stone, 3.65, 0.85, -4.85);
+  addBox(g, 3.0, 0.12, 0.55, c, 3.65, 0.06, -4.85);
+  for (let i = 0; i < 4; i++) {
+    addBox(g, 0.6, 0.68, 0.015, cab, 2.45 + i * 0.7, 0.45, -4.55);
+    addBox(g, 0.02, 0.16, 0.02, MAT.brass, 2.7 + i * 0.7, 0.72, -4.54);
   }
   // 灶台
-  addBox(g, 0.62, 0.018, 0.46, MAT.black, 2.95, 0.885, -4.85, { cast: false });
+  addBox(g, 0.62, 0.018, 0.46, MAT.black, 3.65, 0.885, -4.85, { cast: false });
   for (const [dx, dz] of [[-0.15, -0.1], [0.15, -0.1], [-0.15, 0.1], [0.15, 0.1]]) {
     const b = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.008, 20), MAT.metal);
-    b.position.set(2.95 + dx, 0.895, -4.85 + dz); g.add(b);
+    b.position.set(3.65 + dx, 0.895, -4.85 + dz); g.add(b);
   }
   // 上柜
-  addBox(g, 0.34, 0.72, 1.6, cab, 4.4, 1.98, -1.55);
+  addBox(g, 0.34, 0.72, 1.6, cab, 6.1, 1.98, -1.55);
   addBox(g, 0.34, 0.72, 1.2, cab, 2.45, 1.98, -5.0);
   // 冰箱
-  addBox(g, 0.72, 1.88, 0.68, steel, 4.2, 0.94, -0.15);
-  addBox(g, 0.68, 0.015, 0.66, MAT.black, 4.2, 0.95, -0.15);
-  addBox(g, 0.02, 0.5, 0.04, MAT.metal, 3.83, 1.2, 0.13);
+  addBox(g, 0.72, 1.88, 0.68, steel, 5.9, 0.94, -0.15);
+  addBox(g, 0.68, 0.015, 0.66, MAT.black, 5.9, 0.95, -0.15);
+  addBox(g, 0.02, 0.5, 0.04, MAT.metal, 5.53, 1.2, 0.13);
 
-  addCollider(colliders, 3.94, 4.58, -4.6, -0.5, 0, 0.9, wb);
-  addCollider(colliders, 1.95, 3.95, -5.15, -4.55, 0, 0.9, wb);
-  addCollider(colliders, 3.84, 4.56, -0.5, 0.19, 0, 1.9, wb);
+  addCollider(colliders, 5.64, 6.27, -4.6, -0.5, 0, 0.9, wb);
+  addCollider(colliders, 2.1, 5.2, -5.15, -4.55, 0, 0.9, wb);
+  addCollider(colliders, 5.52, 6.26, -0.5, 0.19, 0, 1.9, wb);
 }
 
 function island(g, item, colliders, wb) {
