@@ -212,6 +212,10 @@ export const MAT = {
     color: '#dfeaea', transparent: true, opacity: 0.3,
     roughness: 0.05, metalness: 0.05, side: THREE.DoubleSide, depthWrite: false,
   }),
+  pergolaGlass: new THREE.MeshPhysicalMaterial({
+    color: '#b7cfd2', transparent: true, opacity: 0.22,
+    roughness: 0.06, metalness: 0.08, side: THREE.DoubleSide, depthWrite: false,
+  }),
   frame: std('#4a4d46', 0.5, 0.35),
   metal: std('#3f423c', 0.42, 0.6),
   brass: std('#a8875a', 0.35, 0.7),

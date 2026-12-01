@@ -103,39 +103,51 @@ const W2 = [
 ];
 
 /* ============================== 三层 ============================== */
+/* 西侧与中部后退 2.96m，形成大露台；东侧卧室体量保留为塔楼 */
 const W3 = [
+  // 北侧外墙
   wall('x', -5.28, -6.5, 6.5, E, [
-    win(-5.4, -4.4, 0.9, 2.45),    // 书房
+    win(-5.4, -4.4, 0.9, 2.45),    // 家庭厅 / 茶室
     win(0.8, 1.6, 1.0, 2.5),       // 过道
     win(3.8, 5.2, 1.3, 2.35),      // 卫生间
   ]),
-  wall('x', 5.28, -6.5, 6.5, E, [
-    glassDoor(-5.2, -3.8),         // 家庭厅阳台门
-    glassDoor(-0.9, 0.9),          // 过厅 Juliet
+  // 东侧塔楼南墙
+  wall('x', 5.28, 1.86, 6.5, E, [
     win(3.4, 5.2, 0.55, 2.5),      // 卧室
   ]),
-  wall('z', -6.38, -5.28, 5.28, E, [
-    win(2.2, 3.8, 0.55, 2.5),      // 家庭厅
-    win(-2.8, -1.4, 0.85, 2.4),    // 书房
+  // 退台后的南墙：家庭厅
+  wall('x', 2.2, -6.5, -1.86, E, [
+    glassDoor(-5.4, -3.55, 2.45),  // 家庭厅通露台
+    win(-2.9, -2.15, 0.55, 2.5),   // 家庭厅侧窗
   ]),
+  // 退台后的南墙：过厅
+  wall('x', 2.2, -1.86, 1.86, E, [
+    glassDoor(-1.0, 1.0, 2.45),    // 过厅通露台
+  ]),
+  // 西侧外墙（露台段改为护栏，不再有墙体）
+  wall('z', -6.38, -5.28, 2.2, E, [
+    win(-4.5, -3.2, 0.55, 2.5),    // 家庭厅 / 茶室
+    win(0.2, 1.5, 0.55, 2.5),      // 家庭厅
+  ]),
+  // 东侧外墙
   wall('z', 6.38, -5.28, 5.28, E, [
     win(2.4, 3.8, 0.55, 2.5),      // 卧室
     win(-0.9, 0.4, 0.85, 2.4),     // 客房
   ]),
-  wall('z', -1.8, -5.16, 5.16, I, [
-    door(2.2, 3.1),                // 家庭厅门
-    door(-0.8, 0.1),               // 书房门
+  // 家庭厅 / 过厅：扩大为通高拱形开口
+  wall('z', -1.8, -5.16, 2.2, I, [
+    arch(0.25, 1.7, 2.4),
   ]),
+  // 东侧过厅隔墙
   wall('z', 1.8, -5.16, 5.16, I, [
-    door(4.2, 5.1),                // 卧室门
-    door(0.45, 1.35),              // 客房门
+    door(1.15, 2.05),              // 卧室门
+    door(-0.6, 0.3),               // 客房门
     door(-2.4, -1.55),             // 卫生间门
     door(-4.5, -3.65),             // 洗衣房门
   ]),
-  wall('x', 1.5, 1.86, 6.26, I),
+  wall('x', 0.9, 1.86, 6.26, I),
   wall('x', -1.5, 1.86, 6.26, I),
   wall('x', -3.6, 1.86, 6.26, I),
-  wall('x', 0.3, -6.26, -1.86, I),
 ];
 
 export const FLOOR_WALLS = [W1, W2, W3];
@@ -161,15 +173,13 @@ export const ROOMS = [
   { floor: 1, name: '阳台', x0: -5.6, x1: -2.95, z0: 5.16, z1: 6.55, label: [-4.2, 6.0], small: true, outdoor: true },
   { floor: 1, name: '阳台', x0: -2.2, x1: 2.2, z0: 5.16, z1: 7.0, label: [0, 6.35], small: true, outdoor: true },
   // 3F
-  { floor: 2, name: '家庭厅', x0: -6.26, x1: -1.86, z0: 0.3, z1: 5.16, label: [-4.2, 2.6] },
-  { floor: 2, name: '书房 / 茶室', x0: -6.26, x1: -1.86, z0: -5.16, z1: 0.3, label: [-4.2, -0.6] },
-  { floor: 2, name: '卧室', x0: 1.86, x1: 6.26, z0: 1.5, z1: 5.16, label: [4.2, 4.3] },
-  { floor: 2, name: '客房', x0: 1.86, x1: 6.26, z0: -1.5, z1: 1.5, label: [4.2, 0.1] },
+  { floor: 2, name: '家庭厅 / 茶室', x0: -6.26, x1: -1.86, z0: -5.16, z1: 2.08, label: [-4.2, -0.9] },
+  { floor: 2, name: '卧室', x0: 1.86, x1: 6.26, z0: 0.9, z1: 5.16, label: [4.2, 3.6] },
+  { floor: 2, name: '客房', x0: 1.86, x1: 6.26, z0: -1.5, z1: 0.9, label: [4.2, -0.4] },
   { floor: 2, name: '卫生间', x0: 1.86, x1: 6.26, z0: -3.6, z1: -1.5, label: [4.2, -2.8], small: true },
   { floor: 2, name: '洗衣房', x0: 1.86, x1: 6.26, z0: -5.16, z1: -3.6, label: [4.2, -4.5], small: true },
-  { floor: 2, name: '过厅', x0: -1.8, x1: 1.8, z0: -0.9, z1: 5.16, label: [1.2, 2.9], small: true },
-  { floor: 2, name: '阳台', x0: -5.6, x1: -2.95, z0: 5.16, z1: 6.55, label: [-4.2, 6.0], small: true, outdoor: true },
-  { floor: 2, name: '阳台', x0: -1.1, x1: 1.1, z0: 5.16, z1: 5.75, label: [0, 5.5], small: true, outdoor: true },
+  { floor: 2, name: '过厅', x0: -1.8, x1: 1.8, z0: -0.9, z1: 2.08, label: [1.2, 1.2], small: true },
+  { floor: 2, name: '露台', x0: -6.26, x1: 1.74, z0: 2.32, z1: 5.16, label: [-1.6, 3.7], small: true, outdoor: true },
 ];
 
 export const ROOF_ROOMS = [];
@@ -268,21 +278,26 @@ const F2 = [
 ];
 
 const F3 = [
-  { type: 'rug', x: -4.05, z: 2.9, w: 2.1, d: 2.9, color: '#c4b9a5' },
-  { type: 'sofa', x: -4.05, z: 3.55, rot: 180, w: 2.15, color: '#8c8478' },
-  { type: 'coffeeTable', x: -4.05, z: 2.55, low: true },
-  { type: 'tvUnit', x: -4.05, z: 0.84, w: 1.6 },
-  { type: 'armchair', x: -4.85, z: 1.8, rot: 90, color: '#a9745a' },
-  { type: 'floorLamp', x: -5.0, z: 4.55 },
-  { type: 'plant', x: -3.0, z: 4.6, s: 0.85 },
+  // 家庭厅 / 茶室（退台后的室内）
+  { type: 'rug', x: -4.6, z: -0.8, w: 2.2, d: 2.5, color: '#c4b9a5' },
+  { type: 'sofa', x: -5.8, z: -0.8, rot: 90, w: 2.15, color: '#8c8478' },
+  { type: 'coffeeTable', x: -4.55, z: -0.8, rot: 90, low: true },
+  { type: 'tvUnit', x: -2.15, z: -0.9, rot: 270, w: 1.6 },
+  { type: 'armchair', x: -3.9, z: -2.2, rot: 0, color: '#a9745a' },
+  { type: 'floorLamp', x: -5.8, z: 0.4 },
+  { type: 'plant', x: -5.8, z: 1.75, s: 0.8 },
 
-  { type: 'desk', x: -5.9, z: -2.0, rot: 90, w: 1.5 },
-  { type: 'deskChair', x: -5.35, z: -2.0, rot: -90 },
-  { type: 'bookshelf', x: -2.0, z: -3.4, rot: -90, w: 1.8 },
-  { type: 'armchair', x: -4.55, z: -0.7, rot: 0, color: '#a7a08f' },
-  { type: 'sideTable', x: -4.55, z: -1.45 },
-  { type: 'plant', x: -5.0, z: -0.9, s: 1.0 },
-  { type: 'rug', x: -4.55, z: -1.5, w: 1.5, d: 1.3, color: '#b9ad98' },
+  { type: 'desk', x: -5.9, z: -3.0, rot: 90, w: 1.5 },
+  { type: 'deskChair', x: -5.35, z: -3.0, rot: -90 },
+  { type: 'bookshelf', x: -2.05, z: -3.4, rot: -90, w: 1.8 },
+
+  // 三层大露台
+  { type: 'lounge', x: -3.3, z: 4.15, rot: 0 },
+  { type: 'lounge', x: -2.15, z: 4.15, rot: 0 },
+  { type: 'outdoorTable', x: -2.72, z: 3.3, small: true },
+  { type: 'planter', x: -5.9, z: 4.85, s: 1.0 },
+  { type: 'planter', x: 0.85, z: 4.85, s: 0.9 },
+  { type: 'outdoorLamp', x: 1.4, z: 2.75 },
 
   { type: 'bed', x: 4.05, z: 2.8, rot: 0, w: 1.5, l: 2.0 },
   { type: 'nightstand', x: 3.05, z: 1.85 },
@@ -296,8 +311,8 @@ const F3 = [
   { type: 'nightstand', x: 5.95, z: -0.8 },
   { type: 'desk', x: 2.7, z: -1.14, rot: 0, w: 1.0 },
   { type: 'deskChair', x: 2.7, z: -0.62, rot: 180 },
-  { type: 'wardrobe', x: 3.4, z: 1.15, rot: 180, w: 1.0 },
-  { type: 'rug', x: 4.6, z: 0.2, w: 1.5, d: 1.9, color: '#c9c2b0' },
+  { type: 'wardrobe', x: 3.4, z: 0.5, rot: 180, w: 1.0 },
+  { type: 'rug', x: 4.6, z: 0.05, w: 1.5, d: 1.6, color: '#c9c2b0' },
 
   { type: 'shower', x: 2.4, z: -3.15, s: 0.9 },
   { type: 'toilet', x: 5.95, z: -3.15, rot: -90 },

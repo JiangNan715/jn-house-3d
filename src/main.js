@@ -92,7 +92,7 @@ function addInteriorLights() {
     // 2F
     [-4.3, 5.65, 2.6], [4.3, 5.65, 3.0], [0, 5.75, 3.0], [-4.3, 5.65, -3.5], [4.3, 5.65, -3.0],
     // 3F
-    [-4.3, 8.8, 2.6], [4.3, 8.8, 3.0], [0, 8.9, 3.0], [4.3, 8.8, -3.0],
+    [-4.3, 8.8, 0.3], [4.3, 8.8, 3.0], [0, 8.9, 0.8], [4.3, 8.8, -3.0],
   ];
   for (const [x, y, z] of spots) {
     const l = new THREE.PointLight('#ffe4bd', 5.5, 7, 2);
@@ -263,12 +263,10 @@ function groundAt(x, z, py) {
     if (!inStairHole(x, z)) cands.push(LEVELS[1], LEVELS[2]);
     else if (x > -1.74 && z > -5.16) cands.push(0);
   }
-  // 左侧叠层阳台（2F / 3F）
-  if (x > -5.6 && x < -2.95 && z > 5.16 && z < 6.55) cands.push(LEVELS[1], LEVELS[2]);
+  // 二层左侧阳台
+  if (x > -5.6 && x < -2.95 && z > 5.16 && z < 6.55) cands.push(LEVELS[1]);
   // 二层中央大阳台
   if (x > -2.2 && x < 2.2 && z > 5.16 && z < 7.0) cands.push(LEVELS[1]);
-  // 三层中央 Juliet 阳台
-  if (x > -1.1 && x < 1.1 && z > 5.16 && z < 5.75) cands.push(LEVELS[2]);
   // 入口平台
   if (x > -2.35 && x < 2.35 && z > 5.16 && z < 7.05) cands.push(0);
   cands.push(...stairSurface(x, z));
@@ -287,7 +285,9 @@ function collides(x, z, y) {
 }
 function spawnAt(floor) {
   const f = Math.min(2, Math.max(0, floor));
-  player.x = 0.35; player.z = 3.9; player.y = LEVELS[f]; player.yaw = 0;
+  player.x = 0.35;
+  player.z = f === 2 ? 1.2 : 3.9;
+  player.y = LEVELS[f]; player.yaw = 0;
   player.pitch = 0;
   player.vy = 0;
   camera.position.set(player.x, player.y + EYE, player.z);
@@ -462,7 +462,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (mode !== 'walk') return;
   dragging = true;
   lastX = e.clientX; lastY = e.clientY;
-  canvas.setPointerCapture(e.pointerId);
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* noop */ }
   canvas.classList.add('dragging');
 });
 canvas.addEventListener('pointermove', (e) => {

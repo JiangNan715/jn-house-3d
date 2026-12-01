@@ -31,18 +31,45 @@ export function addCollider(colliders, x0, x1, z0, z1, y0, y1, baseY = 0) {
 }
 
 /* ---------------- 墙体 ---------------- */
+// 石材贴图按墙体实际尺寸缩放，避免窄墙段纹理被压成条状
+const WALL_UV_W = 13.0;
+const WALL_UV_H = 2.91;
+function scaleBoxUV(geo, w, h, d) {
+  const uv = geo.attributes.uv;
+  const su = w / WALL_UV_W, sv = h / WALL_UV_H, sd = d / WALL_UV_W;
+  const scales = [
+    [sd, sv], [sd, sv],   // ±x：u=z, v=y
+    [su, sd], [su, sd],   // ±y：u=x, v=z
+    [su, sv], [su, sv],   // ±z：u=x, v=y
+  ];
+  for (let f = 0; f < 6; f++) {
+    for (let i = 0; i < 4; i++) {
+      const k = f * 4 + i;
+      uv.setXY(k, uv.getX(k) * scales[f][0], uv.getY(k) * scales[f][1]);
+    }
+  }
+  uv.needsUpdate = true;
+}
 function wallBox(group, w, x0, x1, y0, y1, mat, baseY, colliders) {
   const { dir, at, t } = w;
   const len = x1 - x0;
   const h = y1 - y0;
   if (len <= 0.005 || h <= 0.005) return;
+  const bw = dir === 'x' ? len : t;
+  const bd = dir === 'x' ? t : len;
+  const geo = new THREE.BoxGeometry(bw, h, bd);
+  scaleBoxUV(geo, bw, h, bd);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
   if (dir === 'x') {
-    addBox(group, len, h, t, mat, (x0 + x1) / 2, y0 + h / 2, at);
+    mesh.position.set((x0 + x1) / 2, y0 + h / 2, at);
     addCollider(colliders, x0, x1, at - t / 2, at + t / 2, y0, y1, baseY);
   } else {
-    addBox(group, t, h, len, mat, at, y0 + h / 2, (x0 + x1) / 2);
+    mesh.position.set(at, y0 + h / 2, (x0 + x1) / 2);
     addCollider(colliders, at - t / 2, at + t / 2, x0, x1, y0, y1, baseY);
   }
+  group.add(mesh);
 }
 
 function addArchTop(group, w, op) {
@@ -276,9 +303,10 @@ function facadeTrim(group, levelLocalY, crown = false) {
 }
 
 function addFacadeDetails(group, i) {
-  // 四角隅石
+  // 四角隅石（三层西南角为露台，不再做隅石）
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
+      if (i === 2 && sx === -1 && sz === 1) continue;
       for (let k = 0; k < 6; k++) {
         const y = 0.24 + k * 0.46;
         const w = k % 2 === 0 ? 0.44 : 0.3;
@@ -287,12 +315,19 @@ function addFacadeDetails(group, i) {
       }
     }
   }
-  // 中央门廊两侧壁柱
-  for (const x of [-2.25, 2.25]) {
-    addBox(group, 0.3, 2.72, 0.12, MAT.stoneTrim, x, 1.36, SHELL.d / 2 + 0.07);
-    addBox(group, 0.4, 0.14, 0.2, MAT.stoneTrim, x, 2.76, SHELL.d / 2 + 0.08);
-    addBox(group, 0.4, 0.12, 0.2, MAT.stoneTrim, x, 0.06, SHELL.d / 2 + 0.08);
-    addBox(group, 0.2, 2.3, 0.03, MAT.band, x, 1.42, SHELL.d / 2 + 0.14, { cast: false });
+  if (i < 2) {
+    // 中央门廊两侧壁柱
+    for (const x of [-2.25, 2.25]) {
+      addBox(group, 0.3, 2.72, 0.12, MAT.stoneTrim, x, 1.36, SHELL.d / 2 + 0.07);
+      addBox(group, 0.4, 0.14, 0.2, MAT.stoneTrim, x, 2.76, SHELL.d / 2 + 0.08);
+      addBox(group, 0.4, 0.12, 0.2, MAT.stoneTrim, x, 0.06, SHELL.d / 2 + 0.08);
+      addBox(group, 0.2, 2.3, 0.03, MAT.band, x, 1.42, SHELL.d / 2 + 0.14, { cast: false });
+    }
+  } else {
+    // 塔楼西南角壁柱
+    addBox(group, 0.22, WALL_H, 0.14, MAT.stoneTrim, 2.0, WALL_H / 2, SHELL.d / 2 + 0.07);
+    addBox(group, 0.32, 0.1, 0.2, MAT.stoneTrim, 2.0, WALL_H - 0.05, SHELL.d / 2 + 0.08);
+    addBox(group, 0.32, 0.1, 0.2, MAT.stoneTrim, 2.0, 0.06, SHELL.d / 2 + 0.08);
   }
   // 一层勒脚
   if (i === 0) {
@@ -427,10 +462,10 @@ function balconyFascia(group, x0, x1, z) {
 }
 
 function addBalconies(g, i, colliders) {
-  if (i === 0) return;
+  if (i !== 1) return; // 三层改为大露台
   const wb = LEVELS[i];
 
-  // 左侧 2F / 3F 叠层阳台
+  // 二层左侧阳台
   const L = { x0: -5.6, x1: -2.95, z0: 5.16, z1: 6.55 };
   addSlab(g, L.x0, L.z0, L.x1, L.z1, MAT.stone, 0, 0.22);
   balconyFascia(g, L.x0, L.x1, L.z1);
@@ -442,30 +477,77 @@ function addBalconies(g, i, colliders) {
   balconyBracket(g, -5.15, 5.34);
   balconyBracket(g, -3.4, 5.34);
 
-  if (i === 1) {
-    // 二层中央大阳台（门廊上方）
-    const C = { x0: -2.2, x1: 2.2, z0: 5.16, z1: 7.0 };
-    addSlab(g, C.x0, C.z0, C.x1, C.z1, MAT.stone, 0, 0.24);
-    balconyFascia(g, C.x0, C.x1, C.z1);
-    addBox(g, 0.14, 0.22, C.z1 - C.z0, MAT.stoneTrim, C.x0, -0.12, (C.z0 + C.z1) / 2);
-    addBox(g, 0.14, 0.22, C.z1 - C.z0, MAT.stoneTrim, C.x1, -0.12, (C.z0 + C.z1) / 2);
-    addBalustrade(g, C.x0, C.z1, C.x1, C.z1, 0, colliders, 1.04, wb);
-    addBalustrade(g, C.x0, C.z0, C.x0, C.z1, 0, colliders, 1.04, wb);
-    addBalustrade(g, C.x1, C.z0, C.x1, C.z1, 0, colliders, 1.04, wb);
-    // 阳台底部横梁
-    addBox(g, 4.5, 0.26, 0.3, MAT.stoneTrim, 0, -0.4, 6.82);
-    addBox(g, 4.7, 0.08, 0.4, MAT.stoneTrim, 0, -0.55, 6.82);
-  } else {
-    // 三层中央 Juliet 阳台
-    const J = { x0: -1.1, x1: 1.1, z0: 5.16, z1: 5.75 };
-    addSlab(g, J.x0, J.z0, J.x1, J.z1, MAT.stone, 0, 0.18);
-    balconyFascia(g, J.x0, J.x1, J.z1);
-    addBalustrade(g, J.x0, J.z1, J.x1, J.z1, 0, colliders, 1.0, wb);
-    addBalustrade(g, J.x0, J.z0, J.x0, J.z1, 0, colliders, 1.0, wb);
-    addBalustrade(g, J.x1, J.z0, J.x1, J.z1, 0, colliders, 1.0, wb);
-    balconyBracket(g, -0.7, 5.32);
-    balconyBracket(g, 0.7, 5.32);
+  // 二层中央大阳台（门廊上方）
+  const C = { x0: -2.2, x1: 2.2, z0: 5.16, z1: 7.0 };
+  addSlab(g, C.x0, C.z0, C.x1, C.z1, MAT.stone, 0, 0.24);
+  balconyFascia(g, C.x0, C.x1, C.z1);
+  addBox(g, 0.14, 0.22, C.z1 - C.z0, MAT.stoneTrim, C.x0, -0.12, (C.z0 + C.z1) / 2);
+  addBox(g, 0.14, 0.22, C.z1 - C.z0, MAT.stoneTrim, C.x1, -0.12, (C.z0 + C.z1) / 2);
+  addBalustrade(g, C.x0, C.z1, C.x1, C.z1, 0, colliders, 1.04, wb);
+  addBalustrade(g, C.x0, C.z0, C.x0, C.z1, 0, colliders, 1.04, wb);
+  addBalustrade(g, C.x1, C.z0, C.x1, C.z1, 0, colliders, 1.04, wb);
+  // 阳台底部横梁
+  addBox(g, 4.5, 0.26, 0.3, MAT.stoneTrim, 0, -0.4, 6.82);
+  addBox(g, 4.7, 0.08, 0.4, MAT.stoneTrim, 0, -0.55, 6.82);
+}
+
+/* ---------------- 三层大露台 ---------------- */
+function buildRoofTerrace(g, colliders) {
+  const wb = LEVELS[2];
+
+  // 宝瓶石栏杆：前缘与西侧
+  addBalustrade(g, -6.28, 5.12, 1.7, 5.12, 0, colliders, 1.05, wb);
+  addBalustrade(g, -6.28, 2.34, -6.28, 5.12, 0, colliders, 1.05, wb);
+
+  // 西南角白色方柱，托起黑色廊架
+  const px = -6.05, pz = 4.95;
+  addBox(g, 0.56, 0.22, 0.56, MAT.stoneTrim, px, 0.11, pz);
+  addBox(g, 0.36, 3.3, 0.36, MAT.baluster, px, 1.87, pz);
+  addBox(g, 0.5, 0.14, 0.5, MAT.stoneTrim, px, 3.58, pz);
+  addBox(g, 0.46, 0.07, 0.46, MAT.baluster, px, 3.67, pz);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.31, 0.3, 4), MAT.roofTile);
+  cap.rotation.y = Math.PI / 4;
+  cap.position.set(px, 3.85, pz);
+  cap.castShadow = true;
+  g.add(cap);
+  addCollider(colliders, px - 0.3, px + 0.3, pz - 0.3, pz + 0.3, 0, 3.8, wb);
+
+  // 黑色钢构玻璃廊架
+  const bx0 = -6.05, bx1 = 1.62, bz0 = 2.4, bz1 = 4.95, h = 2.55;
+  const dark = MAT.metal;
+  for (const [x, z] of [[-4.15, bz1], [bx1, bz1]]) {
+    addBox(g, 0.1, h, 0.1, dark, x, h / 2, z);
+    addBox(g, 0.18, 0.1, 0.18, dark, x, 0.05, z);
+    addCollider(colliders, x - 0.1, x + 0.1, z - 0.1, z + 0.1, 0, h, wb);
   }
+  // 主梁
+  addBox(g, bx1 - bx0 + 0.12, 0.16, 0.12, dark, (bx0 + bx1) / 2, h + 0.08, bz1);
+  addBox(g, bx1 - bx0 + 0.12, 0.14, 0.12, dark, (bx0 + bx1) / 2, h + 0.07, bz0);
+  addBox(g, 0.12, 0.16, bz1 - bz0, dark, bx0, h + 0.08, (bz0 + bz1) / 2);
+  addBox(g, 0.12, 0.16, bz1 - bz0, dark, bx1, h + 0.08, (bz0 + bz1) / 2);
+  // 檩条
+  for (const z of [3.0, 3.55, 4.1, 4.65]) {
+    addBox(g, bx1 - bx0, 0.06, 0.08, dark, (bx0 + bx1) / 2, h + 0.19, z);
+  }
+  // 椽条
+  const n = 9;
+  for (let i = 0; i <= n; i++) {
+    const x = bx0 + ((bx1 - bx0) * i) / n;
+    addBox(g, 0.05, 0.08, bz1 - bz0, dark, x, h + 0.25, (bz0 + bz1) / 2);
+  }
+  // 玻璃顶
+  const panels = 4;
+  for (let i = 0; i < panels; i++) {
+    const x0 = bx0 + ((bx1 - bx0) * i) / panels;
+    const x1 = bx0 + ((bx1 - bx0) * (i + 1)) / panels;
+    addBox(g, x1 - x0 - 0.08, 0.02, bz1 - bz0 - 0.1, MAT.pergolaGlass,
+      (x0 + x1) / 2, h + 0.3, (bz0 + bz1) / 2, { cast: false, receive: false });
+  }
+  // 靠墙收边
+  addBox(g, bx1 - bx0, 0.08, 0.1, dark, (bx0 + bx1) / 2, h + 0.32, bz0 + 0.04);
+
+  // 新南墙西南角壁柱
+  addBox(g, 0.3, WALL_H, 0.3, MAT.stoneTrim, -6.32, WALL_H / 2, 2.3);
 }
 
 /* ---------------- 楼梯 ---------------- */
@@ -562,12 +644,12 @@ export function makeLabel(text, { small = false, outdoor = false } = {}) {
   return sp;
 }
 
-/* ---------------- 欧式蓝色四坡屋顶 ---------------- */
-function buildHipRoofGeometry() {
-  const hw = SHELL.w / 2 + 0.6;
-  const hd = SHELL.d / 2 + 0.6;
-  const ridgeY = 2.3;
-  const rx = 2.3;
+/* ---------------- 蓝色四坡屋顶 / 平屋面 ---------------- */
+function buildHipRoofGeometry(w, d, rise, ridgeHalf) {
+  const hw = w / 2;
+  const hd = d / 2;
+  const ridgeY = rise;
+  const rx = Math.min(ridgeHalf, hw * 0.82);
   const pos = [], uv = [];
   const quad = (a, b, c, d, ua, ub, uc, ud) => {
     pos.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -608,97 +690,92 @@ function beamBetween(group, a, b, r, mat) {
   group.add(mesh);
 }
 
-function buildRoof(root, colliders) {
-  const g = new THREE.Group();
-  g.name = 'roof';
-  g.position.y = LEVELS[3];
-  root.add(g);
-
-  // 三层顶板（封闭室内）
-  addSlab(g, -SHELL.w / 2, -SHELL.d / 2, SHELL.w / 2, SHELL.d / 2, MAT.ceiling, 0, 0.24, MAT.stoneTrim);
-
-  const { geo, hw, hd, ridgeY, rx } = buildHipRoofGeometry();
+function buildTowerRoof(g) {
+  const cx = 4.12;
+  const { geo, hw, hd, ridgeY, rx } = buildHipRoofGeometry(5.46, 11.26, 1.5, 0.95);
   const roofMesh = new THREE.Mesh(geo, MAT.roofTile);
+  roofMesh.position.x = cx;
   roofMesh.castShadow = true;
   roofMesh.receiveShadow = true;
   g.add(roofMesh);
 
   // 檐口、封檐板、檐底
-  const fy = -0.13;
-  addBox(g, hw * 2 + 0.08, 0.26, 0.18, MAT.dormerWhite, 0, fy, hd);
-  addBox(g, hw * 2 + 0.08, 0.26, 0.18, MAT.dormerWhite, 0, fy, -hd);
-  addBox(g, 0.18, 0.26, hd * 2 + 0.08, MAT.dormerWhite, hw, fy, 0);
-  addBox(g, 0.18, 0.26, hd * 2 + 0.08, MAT.dormerWhite, -hw, fy, 0);
-  addBox(g, hw * 2, 0.06, 0.7, MAT.stoneTrim, 0, -0.03, hd - 0.35, { cast: false });
-  addBox(g, hw * 2, 0.06, 0.7, MAT.stoneTrim, 0, -0.03, -hd + 0.35, { cast: false });
-  addBox(g, 0.7, 0.06, hd * 2, MAT.stoneTrim, hw - 0.35, -0.03, 0, { cast: false });
-  addBox(g, 0.7, 0.06, hd * 2, MAT.stoneTrim, -hw + 0.35, -0.03, 0, { cast: false });
+  const fy = -0.14;
+  addBox(g, hw * 2 + 0.08, 0.28, 0.18, MAT.dormerWhite, cx, fy, hd);
+  addBox(g, hw * 2 + 0.08, 0.28, 0.18, MAT.dormerWhite, cx, fy, -hd);
+  addBox(g, 0.18, 0.28, hd * 2 + 0.08, MAT.dormerWhite, cx + hw, fy, 0);
+  addBox(g, 0.18, 0.28, hd * 2 + 0.08, MAT.dormerWhite, cx - hw, fy, 0);
+  addBox(g, hw * 2, 0.06, 0.6, MAT.stoneTrim, cx, -0.03, hd - 0.3, { cast: false });
+  addBox(g, hw * 2, 0.06, 0.6, MAT.stoneTrim, cx, -0.03, -hd + 0.3, { cast: false });
+  addBox(g, 0.6, 0.06, hd * 2, MAT.stoneTrim, cx + hw - 0.3, -0.03, 0, { cast: false });
+  addBox(g, 0.6, 0.06, hd * 2, MAT.stoneTrim, cx - hw + 0.3, -0.03, 0, { cast: false });
 
   // 檐下齿饰
-  for (let x = -hw + 0.3; x <= hw - 0.2; x += 0.34) {
-    addBox(g, 0.09, 0.12, 0.1, MAT.dormerWhite, x, -0.31, hd + 0.02, { cast: false });
-    addBox(g, 0.09, 0.12, 0.1, MAT.dormerWhite, x, -0.31, -hd - 0.02, { cast: false });
-  }
-  for (let z = -hd + 0.3; z <= hd - 0.2; z += 0.34) {
-    addBox(g, 0.1, 0.12, 0.09, MAT.dormerWhite, hw + 0.02, -0.31, z, { cast: false });
-    addBox(g, 0.1, 0.12, 0.09, MAT.dormerWhite, -hw - 0.02, -0.31, z, { cast: false });
+  for (let x = cx - hw + 0.3; x <= cx + hw - 0.2; x += 0.36) {
+    addBox(g, 0.09, 0.12, 0.1, MAT.dormerWhite, x, -0.33, hd + 0.02, { cast: false });
+    addBox(g, 0.09, 0.12, 0.1, MAT.dormerWhite, x, -0.33, -hd - 0.02, { cast: false });
   }
 
-  // 屋脊与四条戗脊
-  beamBetween(g, new THREE.Vector3(-rx, ridgeY, 0), new THREE.Vector3(rx, ridgeY, 0), 0.11, MAT.roofRidge);
+  // 屋脊与戗脊
+  beamBetween(g, new THREE.Vector3(cx - rx, ridgeY, 0), new THREE.Vector3(cx + rx, ridgeY, 0), 0.1, MAT.roofRidge);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     beamBetween(g,
-      new THREE.Vector3(sx * hw, 0.02, sz * hd),
-      new THREE.Vector3(sx * rx, ridgeY, 0), 0.085, MAT.roofRidge);
+      new THREE.Vector3(cx + sx * hw, 0.02, sz * hd),
+      new THREE.Vector3(cx + sx * rx, ridgeY, 0), 0.08, MAT.roofRidge);
+  }
+}
+
+function buildRoof(root) {
+  const g = new THREE.Group();
+  g.name = 'roof';
+  g.position.y = LEVELS[3];
+  root.add(g);
+
+  // 西/中段平屋面（三层退台后方）
+  addSlab(g, -6.5, -5.4, 1.74, 2.32, MAT.concrete, 0, 0.24, MAT.stoneTrim);
+  // 东侧塔楼顶板
+  addSlab(g, 1.74, -5.4, 6.5, 5.4, MAT.ceiling, 0, 0.24, MAT.stoneTrim);
+
+  // 女儿墙（西、北、南）
+  const ph = 0.62;
+  addBox(g, 8.24, ph, 0.24, MAT.wall, -2.38, ph / 2, -5.28);
+  addBox(g, 0.24, ph, 7.6, MAT.wall, -6.38, ph / 2, -1.48);
+  addBox(g, 8.24, ph, 0.24, MAT.wall, -2.38, ph / 2, 2.20);
+  // 压顶
+  addBox(g, 8.36, 0.07, 0.34, MAT.stoneTrim, -2.38, ph + 0.035, -5.28);
+  addBox(g, 0.34, 0.07, 7.7, MAT.stoneTrim, -6.38, ph + 0.035, -1.48);
+  addBox(g, 8.36, 0.07, 0.34, MAT.stoneTrim, -2.38, ph + 0.035, 2.20);
+  // 女儿墙下沿线条
+  addBox(g, 8.4, 0.16, 0.28, MAT.stoneTrim, -2.38, -0.1, -5.28);
+  addBox(g, 0.28, 0.16, 7.7, MAT.stoneTrim, -6.38, -0.1, -1.48);
+  addBox(g, 8.4, 0.16, 0.28, MAT.stoneTrim, -2.38, -0.1, 2.20);
+  // 南侧女儿墙齿饰
+  for (let x = -6.35; x <= 1.65; x += 0.34) {
+    addBox(g, 0.08, 0.11, 0.1, MAT.stoneTrim, x, ph - 0.16, 2.36, { cast: false });
   }
 
-  // 老虎窗
-  const dz = 4.35, dw = 2.5, dh = 1.45, dd = 1.75;
-  const front = dz + dd / 2;
-  addBox(g, dw, dh, dd, MAT.dormerWhite, 0, 0.85, dz);
-  addBox(g, dw + 0.16, 0.1, dd + 0.1, MAT.stoneTrim, 0, 1.58, dz);
-  // 窗洞
-  addBox(g, 0.92, 0.95, 0.05, MAT.screen, 0, 1.02, front + 0.03);
-  addBox(g, 0.08, 1.0, 0.1, MAT.dormerWhite, -0.5, 1.02, front + 0.04);
-  addBox(g, 0.08, 1.0, 0.1, MAT.dormerWhite, 0.5, 1.02, front + 0.04);
-  addBox(g, 1.1, 0.08, 0.1, MAT.dormerWhite, 0, 0.52, front + 0.04);
-  // 半圆窗
-  const fan = new THREE.Mesh(new THREE.CircleGeometry(0.47, 20, 0, Math.PI), MAT.screen);
-  fan.position.set(0, 1.47, front + 0.035);
-  g.add(fan);
-  const fanTrim = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.045, 6, 24, Math.PI), MAT.dormerWhite);
-  fanTrim.position.set(0, 1.47, front + 0.06);
-  fanTrim.castShadow = true;
-  g.add(fanTrim);
-  // 三角山花
-  const ped = new THREE.Shape();
-  ped.moveTo(-1.36, 0); ped.lineTo(1.36, 0); ped.lineTo(0, 0.62); ped.closePath();
-  const pedMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(ped, { depth: 0.15, bevelEnabled: false }), MAT.dormerWhite);
-  pedMesh.position.set(0, 1.62, front + 0.02);
-  pedMesh.castShadow = true;
-  g.add(pedMesh);
-  // 山花圆饰
-  const medal = new THREE.Mesh(new THREE.CircleGeometry(0.16, 20), MAT.roofRidge);
-  medal.position.set(0, 1.9, front + 0.18);
-  g.add(medal);
-  const medalTrim = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 6, 20), MAT.dormerWhite);
-  medalTrim.position.set(0, 1.9, front + 0.19);
-  g.add(medalTrim);
-  // 老虎窗屋顶
-  const triShape = new THREE.Shape();
-  triShape.moveTo(-1.35, 0); triShape.lineTo(1.35, 0); triShape.lineTo(0, 0.55); triShape.closePath();
-  const dormerRoof = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(triShape, { depth: 1.9, bevelEnabled: false }),
-    MAT.roofTile
-  );
-  dormerRoof.position.set(0, 1.6, dz - dd / 2 - 0.1);
-  dormerRoof.castShadow = true;
-  g.add(dormerRoof);
-  // 顶部小尖饰
-  addCyl(g, 0.05, 0.09, 0.22, MAT.roofRidge, 0, 2.3, front - 0.1, 10);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), MAT.roofRidge);
-  ball.position.set(0, 2.44, front - 0.1);
-  g.add(ball);
+  // 塔楼顶部白色檐带（抬高体量，让蓝顶更像参考图中的塔帽）
+  addBox(g, 4.86, 0.3, 0.2, MAT.dormerWhite, 4.12, -0.15, 5.28);
+  addBox(g, 4.86, 0.3, 0.2, MAT.dormerWhite, 4.12, -0.15, -5.28);
+  addBox(g, 0.2, 0.3, 10.7, MAT.dormerWhite, 1.74, -0.15, 0);
+  addBox(g, 0.2, 0.3, 10.7, MAT.dormerWhite, 6.5, -0.15, 0);
+
+  const bandH = 0.62;
+  addBox(g, 4.86, bandH, 0.22, MAT.wall, 4.12, bandH / 2, 5.28);
+  addBox(g, 4.86, bandH, 0.22, MAT.wall, 4.12, bandH / 2, -5.28);
+  addBox(g, 0.22, bandH, 10.56, MAT.wall, 1.74, bandH / 2, 0);
+  addBox(g, 0.22, bandH, 10.56, MAT.wall, 6.5, bandH / 2, 0);
+  // 南面装饰浮雕带
+  addBox(g, 2.5, 0.32, 0.04, MAT.stoneTrim, 4.12, 0.31, 5.405, { cast: false });
+  addBox(g, 2.2, 0.2, 0.05, MAT.baluster, 4.12, 0.31, 5.42, { cast: false });
+  const bandMedal = new THREE.Mesh(new THREE.CircleGeometry(0.1, 18), MAT.stoneTrim);
+  bandMedal.position.set(4.12, 0.31, 5.46);
+  g.add(bandMedal);
+
+  const tower = new THREE.Group();
+  tower.position.y = bandH;
+  g.add(tower);
+  buildTowerRoof(tower);
 
   return g;
 }
@@ -857,8 +934,7 @@ export function buildArchitecture(root) {
       addFloorPatch(g, -2.2, 5.16, 2.2, 7.0, MAT.stone);
     } else {
       addFloorPatch(g, 1.86, -5.16, 6.26, -1.5, MAT.tileFloor);
-      addFloorPatch(g, -5.6, 5.16, -2.95, 6.55, MAT.stone);
-      addFloorPatch(g, -1.1, 5.16, 1.1, 5.75, MAT.stone);
+      addFloorPatch(g, -6.26, 2.32, 1.74, 5.16, MAT.stone);
     }
 
     const walls = FLOOR_WALLS[i];
@@ -874,12 +950,12 @@ export function buildArchitecture(root) {
         0, colliders, 1.05, MAT.metal, LEVELS[i]);
     }
     addBalconies(g, i, colliders);
+    if (i === 2) buildRoofTerrace(g, colliders);
     addFacadeDetails(g, i);
     floors.push({ group: g, level: LEVELS[i] });
   }
 
-  const roof = buildRoof(root, colliders);
-  facadeTrim(roof, 0, true);
+  const roof = buildRoof(root);
   const site = buildSite(root, colliders);
   return { floors, roof, site, colliders };
 }
